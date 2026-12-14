@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coin Toss Challenge — 3D Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-ambient" aria-hidden="true">
+    <div class="bg-orb orb-gold"></div>
+    <div class="bg-orb orb-silver"></div>
+    <div class="bg-grid"></div>
+  </div>
+
+  <!-- Toast / Achievement Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <span class="emblem-ring"></span>
+          <span class="emblem-core">₵</span>
+        </div>
+        <div>
+          <h1 class="brand-title">COIN TOSS <span class="accent-gold">CHALLENGE</span></h1>
+          <p class="brand-sub">Fair 50/50 3D Arcade • Virtual Points Only</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="Toggle sound effects" title="Sound On">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path class="sound-waves" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span class="btn-label">Sound</span>
+        </button>
+        <button id="btn-vault" class="icon-btn" type="button" aria-label="Open Coin Vault and Achievements">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v10M8.5 10.5C8.5 9.1 10 8 12 8s3.5 1.1 3.5 2.5S14 13 12 13s-3.5 1.1-3.5 2.5S10 18 12 18s3.5-1.1 3.5-2.5"></path>
+          </svg>
+          <span class="btn-label">Armory</span>
+          <span id="armory-badge" class="pill-badge hidden">0</span>
+        </button>
+        <button id="btn-reset-stats" class="icon-btn danger-hover" type="button" aria-label="Reset saved progress" title="Reset Progress">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Game Mode Selector -->
+    <nav class="mode-nav" aria-label="Game Modes">
+      <button class="mode-tab active" data-mode="quick" type="button">
+        <span class="mode-name">Quick Play</span>
+        <span class="mode-desc">Single flip</span>
+      </button>
+      <button class="mode-tab" data-mode="best10" type="button">
+        <span class="mode-name">Best of 10</span>
+        <span class="mode-desc">10-flip match</span>
+      </button>
+      <button class="mode-tab" data-mode="endless" type="button">
+        <span class="mode-name">Endless Mode</span>
+        <span class="mode-desc">Non-stop run</span>
+      </button>
+      <button class="mode-tab" data-mode="daily" type="button">
+        <span class="mode-name">Daily Challenge</span>
+        <span class="mode-desc" id="daily-tab-status">0/10 today</span>
+      </button>
+    </nav>
+
+    <!-- Main Layout Grid -->
+    <main class="main-grid">
+      <!-- Left / Primary Stage -->
+      <section class="arena-card glass-panel" aria-label="Coin Toss Arena">
+        <!-- Mode Banner / Progress Strip -->
+        <div class="arena-header">
+          <div class="mode-status-wrap">
+            <span id="active-mode-pill" class="mode-pill">QUICK PLAY</span>
+            <span id="mode-subtitle" class="mode-subtitle">Call Heads or Tails and flip for +10 pts</span>
+          </div>
+          <div id="round-counter-box" class="round-box hidden">
+            <span class="round-label" id="round-label">ROUND</span>
+            <span class="round-value" id="round-value">0 / 10</span>
+          </div>
+        </div>
+
+        <!-- Mode Progress Bar (used in Best of 10 & Daily) -->
+        <div id="mode-progress-track" class="mode-progress-track hidden" aria-hidden="true">
+          <div id="mode-progress-fill" class="mode-progress-fill" style="width: 0%"></div>
+        </div>
+
+        <!-- 3D Coin Stage -->
+        <div class="coin-stage" id="coin-stage">
+          <div class="stage-spotlight"></div>
+          <div id="floating-points" class="floating-points" aria-hidden="true">+10 PTS</div>
+
+          <div class="coin-shadow" id="coin-shadow"></div>
+
+          <div class="coin-trajectory" id="coin-trajectory">
+            <div class="coin-3d theme-classic" id="coin-3d" role="img" aria-label="3D Metallic Coin">
+              <!-- Front Face: HEADS -->
+              <div class="coin-face coin-heads" id="coin-face-heads"></div>
+              <!-- Edge Rim Layers for 3D Thickness -->
+              <div class="coin-edge-group" id="coin-edge-group" aria-hidden="true"></div>
+              <!-- Back Face: TAILS -->
+              <div class="coin-face coin-tails" id="coin-face-tails"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result Banner -->
+        <div id="result-banner" class="result-banner neutral" aria-live="polite">
+          <div class="result-badge" id="result-badge">READY</div>
+          <div class="result-text" id="result-text">Choose Heads or Tails to start flipping</div>
+        </div>
+
+        <!-- Prediction Controls -->
+        <div class="controls-area">
+          <div class="prediction-row" role="radiogroup" aria-label="Choose prediction">
+            <button id="btn-heads" class="choice-btn" data-choice="HEADS" type="button" aria-pressed="false">
+              <span class="choice-icon" aria-hidden="true">H</span>
+              <span class="choice-meta">
+                <span class="choice-title">HEADS</span>
+                <span class="choice-sub">Crown Obverse</span>
+              </span>
+              <span class="choice-check" aria-hidden="true">✓</span>
+            </button>
+
+            <button id="btn-tails" class="choice-btn" data-choice="TAILS" type="button" aria-pressed="false">
+              <span class="choice-icon" aria-hidden="true">T</span>
+              <span class="choice-meta">
+                <span class="choice-title">TAILS</span>
+                <span class="choice-sub">Crest Reverse</span>
+              </span>
+              <span class="choice-check" aria-hidden="true">✓</span>
+            </button>
+          </div>
+
+          <div class="action-row">
+            <button id="btn-flip" class="flip-btn" type="button" disabled>
+              <span class="flip-btn-glow"></span>
+              <span class="flip-btn-text" id="flip-btn-text">SELECT HEADS OR TAILS</span>
+            </button>
+            <button id="btn-new-match" class="secondary-btn hidden" type="button">
+              New Match
+            </button>
+          </div>
+        </div>
+
+        <!-- Recent Flips History Strip -->
+        <div class="history-strip">
+          <span class="history-label">Recent Flips</span>
+          <div id="history-pills" class="history-pills">
+            <span class="history-empty">No flips yet</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right / Scoreboard & Progression Sidebar -->
+      <aside class="sidebar-col">
+        <!-- Scoreboard Card -->
+        <section class="scoreboard-card glass-panel" aria-label="Scoreboard and Statistics">
+          <div class="panel-header">
+            <h2>Scoreboard</h2>
+            <span id="active-coin-label" class="coin-chip">Classic Gold &amp; Silver</span>
+          </div>
+
+          <div class="score-hero">
+            <div class="score-hero-block">
+              <span class="stat-label">TOTAL POINTS</span>
+              <span class="stat-hero-value" id="stat-points">0</span>
+            </div>
+            <div class="score-hero-block align-right">
+              <span class="stat-label">PERSONAL BEST</span>
+              <span class="stat-best-value" id="stat-best-score">0</span>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-tile">
+              <span class="stat-label">WINS</span>
+              <span class="stat-value win-color" id="stat-wins">0</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">LOSSES</span>
+              <span class="stat-value loss-color" id="stat-losses">0</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">CURRENT STREAK</span>
+              <span class="stat-value gold-color" id="stat-streak">0</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">ACCURACY</span>
+              <span class="stat-value" id="stat-accuracy">0%</span>
+            </div>
+          </div>
+
+          <div class="sub-stats-row">
+            <span>Best Streak: <strong id="stat-best-streak">0</strong></span>
+            <span>Total Flips: <strong id="stat-total-flips">0</strong></span>
+            <span>Best 10/10: <strong id="stat-best10-high">0/10</strong></span>
+          </div>
+        </section>
+
+        <!-- Quick Coin Selector & Next Unlock Card -->
+        <section class="progression-card glass-panel" aria-label="Coin Designs and Milestones">
+          <div class="panel-header">
+            <h2>Coin Designs</h2>
+            <button id="btn-open-armory-inline" class="text-link-btn" type="button">View All &amp; Achievements →</button>
+          </div>
+          <div id="quick-coin-grid" class="quick-coin-grid"></div>
+        </section>
+
+        <!-- Achievements Preview Card -->
+        <section class="achievements-preview-card glass-panel" aria-label="Achievements Progress">
+          <div class="panel-header">
+            <h2>Achievements</h2>
+            <span id="ach-count-label" class="muted-count">0 / 10</span>
+          </div>
+          <div id="ach-preview-list" class="ach-preview-list"></div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Footer Disclaimer -->
+    <footer class="app-footer">
+      <span>Entertainment only • Virtual points have no cash value • No real-money wagering</span>
+      <span class="footer-sep">•</span>
+      <span>Cryptographically fair 50/50 outcome via Web Crypto API</span>
+    </footer>
+  </div>
+
+  <!-- Armory Modal (Coin Designs & Full Achievements) -->
+  <div id="armory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="armory-modal-title">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="armory-modal-title">Coin Armory &amp; Achievements</h2>
+          <p class="modal-sub">Unlock metallic coin finishes with earned points and track milestones</p>
+        </div>
+        <button id="btn-close-armory" class="close-btn" type="button" aria-label="Close modal">✕</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="modal-tab active" data-modal-tab="coins" type="button">Coin Designs</button>
+        <button class="modal-tab" data-modal-tab="achievements" type="button">Achievements</button>
+      </div>
+
+      <div id="modal-panel-coins" class="modal-body">
+        <div id="armory-coin-list" class="armory-coin-list"></div>
+      </div>
+
+      <div id="modal-panel-achievements" class="modal-body hidden">
+        <div id="armory-ach-list" class="armory-ach-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Match Summary Modal (Best of 10 / Daily Challenge completion) -->
+  <div id="summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+    <div class="modal-card summary-card glass-panel">
+      <div class="summary-crown" aria-hidden="true">🏆</div>
+      <h2 id="summary-title">Match Complete!</h2>
+      <p id="summary-subtitle" class="modal-sub">Best of 10 Challenge</p>
+      <div class="summary-stats">
+        <div class="summary-stat">
+          <span class="stat-label">CORRECT</span>
+          <span id="summary-correct" class="stat-value gold-color">0 / 10</span>
+        </div>
+        <div class="summary-stat">
+          <span class="stat-label">POINTS EARNED</span>
+          <span id="summary-points" class="stat-value win-color">+0</span>
+        </div>
+        <div class="summary-stat">
+          <span class="stat-label">ACCURACY</span>
+          <span id="summary-accuracy" class="stat-value">0%</span>
+        </div>
+      </div>
+      <p id="summary-record-note" class="summary-note hidden">New Personal Best!</p>
+      <div class="summary-actions">
+        <button id="btn-summary-primary" class="flip-btn" type="button">Play Again</button>
+        <button id="btn-summary-close" class="secondary-btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <div class="modal-card summary-card glass-panel">
+      <h2 id="reset-title">Reset All Progress?</h2>
+      <p class="modal-sub">This clears your points, streaks, unlocked coin designs, achievements, and daily progress.</p>
+      <div class="summary-actions">
+        <button id="btn-confirm-reset" class="danger-btn" type="button">Reset Everything</button>
+        <button id="btn-cancel-reset" class="secondary-btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
